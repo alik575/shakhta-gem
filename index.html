@@ -1,0 +1,1066 @@
+```html
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Бурить-Копать: Шахта Самоцветов</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#fff;font-family:system-ui,-apple-system,Arial,sans-serif;touch-action:manipulation}
+button{font:inherit;color:white;border:0;cursor:pointer;touch-action:manipulation;user-select:none}
+#app{height:100dvh;min-height:480px;display:flex;flex-direction:column;max-width:900px;margin:auto;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);gap:7px;background:radial-gradient(ellipse at 50% 0%,#293d58,#111b2b 65%,#101827)}
+#hud{flex:0 0 auto;display:flex;flex-direction:column;gap:6px;padding-top:5px}
+.toprow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.stat{min-width:0;background:linear-gradient(145deg,#263b56,#17263b);border:1px solid #49617d;border-radius:12px;padding:7px 5px;text-align:center;box-shadow:0 3px 0 #0b1421,inset 0 1px 0 #7188a5}
+.stat small{display:block;font-size:10px;color:#b9cce0}
+.stat b{font-size:15px;white-space:nowrap}
+.quest{background:linear-gradient(90deg,#483b19,#27334a);border:1px solid #a58b40;border-radius:10px;padding:7px 10px;display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:12px}
+.quest b{color:#ffe18a;white-space:nowrap}
+.progress{height:6px;background:#0b1421;border-radius:9px;overflow:hidden;margin-top:4px}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#48dfad,#d4ff79);border-radius:9px;transition:width .2s}
+#mine{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;border:2px solid #516783;background:#17283b;box-shadow:0 8px 22px #0008,inset 0 0 25px #0008}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+#depthTag{position:absolute;top:9px;left:9px;padding:6px 10px;border-radius:9px;background:#101827c9;border:1px solid #8aa2bb;font-size:12px;font-weight:800}
+#oreTag{position:absolute;top:9px;right:9px;padding:6px 9px;border-radius:9px;background:#101827c9;border:1px solid #8aa2bb;font-size:11px}
+#hint{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;color:#fff4c4;text-shadow:0 2px 5px #000;font-size:14px;font-weight:900;animation:pulse 1.3s infinite}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.12);opacity:.7}}
+#floating{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.floattext{position:absolute;font-weight:1000;font-size:21px;text-shadow:0 3px 5px #000;animation:floatup .9s ease-out forwards;white-space:nowrap}
+@keyframes floatup{to{transform:translateY(-65px) scale(1.3);opacity:0}}
+#bottom{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;padding-bottom:3px}
+.action{min-height:49px;border-radius:13px;font-size:13px;font-weight:900;background:linear-gradient(180deg,#39d5a1,#13835f);box-shadow:0 4px 0 #07513d,inset 0 2px 0 #a4ffe0}
+.action:active,.smallbtn:active{transform:translateY(2px);filter:brightness(1.15)}
+.action.gold{background:linear-gradient(180deg,#ffd86a,#b87917);box-shadow:0 4px 0 #70420c,inset 0 2px 0 #fff0b3}
+.action.blue{background:linear-gradient(180deg,#67baff,#2865c1);box-shadow:0 4px 0 #173e7d,inset 0 2px 0 #c0e6ff}
+.smallbtn{min-height:39px;border-radius:11px;background:linear-gradient(145deg,#344e6b,#1c2c42);border:1px solid #607e9d;font-size:12px;font-weight:800;padding:5px}
+#menu{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#notice{position:absolute;z-index:5;left:50%;top:40%;transform:translate(-50%,-50%);padding:13px 20px;border-radius:15px;background:#101827ed;border:2px solid #ffd66b;box-shadow:0 5px 25px #000b;text-align:center;font-weight:900;font-size:19px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:90%;white-space:normal}
+#modal{position:fixed;inset:0;z-index:20;background:#050b15dd;display:none;align-items:center;justify-content:center;padding:15px}
+#modal.show{display:flex}
+.panel{width:min(440px,100%);max-height:88dvh;overflow:auto;background:linear-gradient(150deg,#293e59,#111e30);border:2px solid #6684a5;border-radius:19px;padding:17px;box-shadow:0 15px 55px #000c}
+.panel h2{text-align:center;margin:0 0 12px;color:#ffe08b}
+.panel p{font-size:13px;color:#d3e1f1;line-height:1.5}
+.shoprow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#101c2d;border:1px solid #465d78;border-radius:11px;padding:10px;margin:7px 0;font-size:13px}
+.shoprow button,.panel button{border-radius:10px;padding:9px 12px;background:linear-gradient(180deg,#ffd66b,#b87917);font-weight:900;color:#34220a}
+.panel .close{width:100%;margin-top:10px;background:linear-gradient(180deg,#6688aa,#344b69);color:white}
+#chest{position:absolute;z-index:4;display:none;right:12px;top:52px;padding:9px 12px;border-radius:14px;background:linear-gradient(145deg,#ffe878,#d07b14);color:#422300;font-weight:1000;border:2px solid #fff0a1;box-shadow:0 0 22px #ffc54d;animation:pulse 1s infinite}
+#sound{position:absolute;right:10px;bottom:9px;z-index:3;background:#101827bb;border:1px solid #647b94;border-radius:9px;padding:6px 9px;font-size:11px}
+#status{font-size:10px;text-align:center;color:#a8bfd5;min-height:12px}
+@media(min-width:650px){
+#app{padding-left:18px;padding-right:18px;gap:9px}
+.stat b{font-size:18px}.stat small{font-size:12px}
+.action{min-height:55px;font-size:15px}
+.smallbtn{min-height:43px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="hud">
+  <div class="toprow">
+   <div class="stat"><small>💰 МОНЕТЫ</small><b id="coins">0</b></div>
+   <div class="stat"><small>⛏ ГЛУБИНА</small><b id="depth">0 м</b></div>
+   <div class="stat"><small>💎 РУДА</small><b id="ores">0</b></div>
+  </div>
+  <div class="quest">
+   <div style="flex:1;min-width:0">
+    <div id="questText">🎯 Добудь 5 ресурсов</div>
+    <div class="progress"><i id="questBar"></i></div>
+   </div>
+   <b id="questCount">0/5</b>
+  </div>
+ </header>
+
+ <main id="mine">
+  <canvas id="game"></canvas>
+  <div id="depthTag">🌍 0 м</div>
+  <div id="oreTag">⛏ Бур готов</div>
+  <div id="hint">👇 НАЖМИ, ЧТОБЫ БУРИТЬ</div>
+  <div id="floating"></div>
+  <button id="chest">🎁 ЗОЛОТОЙ СУНДУК</button>
+  <button id="sound">🔊 Звук</button>
+  <div id="notice"></div>
+ </main>
+
+ <section id="bottom">
+  <button class="action" id="drill">⛏ БУРИТЬ</button>
+  <button class="action gold" id="upgrade">⚙ УЛУЧШИТЬ</button>
+  <button class="action blue" id="bag">🎒 ШАХТА</button>
+ </section>
+ <section id="menu">
+  <button class="smallbtn" id="shop">🛒 Магазин</button>
+  <button class="smallbtn" id="wheel">🎡 Фортуна</button>
+  <button class="smallbtn" id="daily">🎁 Подарок</button>
+  <button class="smallbtn" id="boost">⚡ Бустер</button>
+ </section>
+ <div id="status">Сохранение готово</div>
+</div>
+
+<div id="modal">
+ <div class="panel">
+  <h2 id="modalTitle">Шахтёрская лавка</h2>
+  <div id="modalBody"></div>
+  <button class="close" id="closeModal">ЗАКРЫТЬ</button>
+ </div>
+</div>
+
+<script src="https://games.pikabu.ru/sdk/sdk.js"></script>
+<script>
+"use strict";
+
+/* =========================
+   СОСТОЯНИЕ ИГРЫ
+========================= */
+const $=id=>document.getElementById(id);
+const canvas=$("game"),ctx=canvas.getContext("2d");
+let sdk=null, sdkReady=false, paused=false, gameOver=false;
+let soundOn=true,audio=null;
+let lastTime=0,frame=0,shake=0,combo=0,comboTimer=0;
+let lastFullscreen=0,lastChest=Date.now(),chestVisible=false;
+let mineObjects=[],particles=[],backgroundParticles=[];
+let screenW=300,screenH=500,dpr=1;
+let pointerDown=false,drillAnim=0,boostUntil=0;
+let currentQuest=0,questTarget=5;
+let offlineCoins=0;
+
+const defaultSave={
+ coins:0,depth:0,ores:0,totalMined:0,
+ power:1,speed:1,luck:1,capacity:20,
+ level:1,comboBest:0,
+ upgrades:{power:0,speed:0,luck:0,capacity:0},
+ sound:true,skin:0,
+ dailyDay:"",wheelDay:"",
+ lastSeen:Date.now(),
+ quest:0,questTarget:5,
+ totalCoins:0
+};
+let data={...defaultSave,upgrades:{...defaultSave.upgrades}};
+
+const ORES=[
+ {name:"Уголь",emoji:"⚫",value:2,color:"#8794a6",min:0,weight:34},
+ {name:"Железо",emoji:"🔩",value:5,color:"#aab5c5",min:10,weight:25},
+ {name:"Медь",emoji:"🟠",value:9,color:"#ed9a55",min:30,weight:17},
+ {name:"Золото",emoji:"🟡",value:20,color:"#ffd34e",min:60,weight:12},
+ {name:"Изумруд",emoji:"💚",value:45,color:"#40ed9d",min:110,weight:6},
+ {name:"Рубин",emoji:"❤️",value:70,color:"#ff5d76",min:180,weight:3},
+ {name:"Сапфир",emoji:"💠",value:110,color:"#54baff",min:270,weight:2},
+ {name:"Алмаз",emoji:"💎",value:250,color:"#a9f5ff",min:400,weight:1},
+ {name:"Древний артефакт",emoji:"🏺",value:700,color:"#e8b7ff",min:700,weight:.35}
+];
+
+const SKINS=[
+ {name:"Стальной бур",price:0,color:"#a9c5d9"},
+ {name:"Золотой бур",price:500,color:"#ffcc4c"},
+ {name:"Изумрудный бур",price:1800,color:"#44e8a0"},
+ {name:"Алмазный бур",price:6000,color:"#9cecff"},
+ {name:"Древний бур",price:15000,color:"#d7a2ff"}
+];
+
+/* =========================
+   СОХРАНЕНИЕ
+========================= */
+function loadLocal(){
+ try{
+  const raw=localStorage.getItem("mineGemsSave");
+  if(raw){
+   const parsed=JSON.parse(raw);
+   data={...defaultSave,...parsed,
+    upgrades:{...defaultSave.upgrades,...(parsed.upgrades||{})}};
+  }
+ }catch(e){console.warn("Локальная загрузка:",e)}
+}
+function saveLocal(){
+ try{
+  localStorage.setItem("mineGemsSave",JSON.stringify(data));
+ }catch(e){console.warn("Локальное сохранение:",e)}
+}
+function markSessionEnd(){
+ data.lastSeen=Date.now();
+ saveCloud();
+}
+function saveCloud(){
+ saveLocal();
+ if(!sdkReady||!sdk.storage)return;
+ try{
+  sdk.storage.set("mineGemsProgress",data);
+ }catch(e){console.warn("SDK storage:",e)}
+}
+let saveTimer=0;
+function saveSoon(){
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(saveCloud,900);
+}
+async function flushSave(){
+ saveCloud();
+ if(sdkReady&&sdk.storage){
+  try{
+   const result=await sdk.storage.flush();
+   $("status").textContent=result.success?"☁ Прогресс сохранён":"⚠ Сохранение временно недоступно";
+  }catch(e){console.warn(e)}
+ }
+}
+function mergeCloud(){
+ if(!sdkReady||!sdk.storage)return;
+ try{
+  const cloud=sdk.storage.get("mineGemsProgress");
+  if(cloud&&typeof cloud==="object"){
+   const localDepth=data.depth||0;
+   const newestSeen=Math.max(Number(data.lastSeen)||0,Number(cloud.lastSeen)||0);
+   if((cloud.depth||0)>localDepth){
+    data={...defaultSave,...cloud,
+     upgrades:{...defaultSave.upgrades,...(cloud.upgrades||{})},
+     lastSeen:newestSeen};
+   }else{
+    data.lastSeen=newestSeen;
+   }
+  }
+ }catch(e){console.warn("Облачная загрузка:",e)}
+}
+
+/* =========================
+   ЗВУК WEB AUDIO
+========================= */
+function initAudio(){
+ if(!soundOn)return;
+ try{
+  if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==="suspended")audio.resume();
+ }catch(e){}
+}
+function tone(freq,duration=.12,type="sine",volume=.06,delay=0){
+ if(!soundOn)return;
+ initAudio();if(!audio)return;
+ const now=audio.currentTime+delay;
+ const osc=audio.createOscillator(),gain=audio.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(freq,now);
+ gain.gain.setValueAtTime(.001,now);
+ gain.gain.exponentialRampToValueAtTime(volume,now+.015);
+ gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+ osc.connect(gain);gain.connect(audio.destination);
+ osc.start(now);osc.stop(now+duration+.03);
+}
+function playMine(){
+ tone(95+Math.random()*35,.09,"triangle",.055);
+ tone(240,.07,"sine",.025,.025);
+}
+function playReward(){
+ const base=330+Math.min(combo,12)*23;
+ [base,base*1.25,base*1.5,base*2].forEach((f,i)=>tone(f,.24,"sine",.055,i*.075));
+}
+function playLevel(){
+ [392,494,587,784].forEach((f,i)=>tone(f,.3,"triangle",.07,i*.12));
+}
+function playBuy(){
+ tone(500,.1,"sine",.05);tone(720,.18,"sine",.06,.1);
+}
+function toggleSound(){
+ soundOn=!soundOn;data.sound=soundOn;
+ $("sound").textContent=soundOn?"🔊 Звук":"🔇 Без звука";
+ if(!soundOn&&audio){try{audio.suspend()}catch(e){}}
+ else initAudio();
+ saveSoon();
+}
+
+/* =========================
+   SDK ПИКАБУ
+========================= */
+async function initSDK(){
+ try{
+  if(!window.PkbSDK)return;
+  sdk=await PkbSDK.init();
+  sdkReady=true;
+  mergeCloud();
+
+  if(sdk.on){
+   sdk.on("storageSaveError",reason=>{
+    console.warn("Ошибка облачного сохранения:",reason);
+    $("status").textContent="⚠ Облачное сохранение: "+reason;
+   });
+   sdk.on("userAuthorized",()=>{
+    console.log("Игрок авторизован:",sdk.player.name);
+    saveCloud();
+   });
+  }
+  console.log("SDK готов",sdk.player);
+ }catch(e){
+  console.warn("SDK недоступен, используем локальный режим",e);
+ }
+}
+async function runPreloader(){
+ if(!sdkReady||!sdk.ads?.preloader?.isSupported)return;
+ try{
+  const can=await sdk.ads.preloader.canShow();
+  if(can){
+   if(audio)audio.suspend();
+   await sdk.ads.preloader.show();
+  }
+ }catch(e){console.warn("Preloader:",e)}
+}
+async function showFullscreenAdSafely(){
+ if(!sdkReady||!sdk?.ads?.fullscreen?.isSupported)return false;
+ if(Date.now()-lastFullscreen<120000)return false;
+
+ try{
+  const can=await sdk.ads.fullscreen.canShow();
+  if(!can){
+   console.info("Fullscreen: показ сейчас недоступен");
+   return false;
+  }
+
+  const wasPaused=paused;
+  pauseGame();
+  let result;
+  try{
+   result=await sdk.ads.fullscreen.show();
+  }finally{
+   if(wasPaused){
+    paused=true;
+    if(audio)audio.suspend();
+   }else{
+    resumeGame();
+   }
+  }
+
+  if(!result||!result.rendered){
+   console.warn("Fullscreen не показан:",result?.reason||"UNKNOWN");
+   return false;
+  }
+  lastFullscreen=Date.now();
+  return true;
+ }catch(e){
+  console.warn("Fullscreen:",e);
+  return false;
+ }
+}
+async function showRewardedAdSafely(onReward){
+ if(!sdkReady||!sdk?.ads?.rewarded?.isSupported)return false;
+
+ try{
+  const can=await sdk.ads.rewarded.canShow();
+  if(!can){
+   console.info("Rewarded: показ сейчас недоступен");
+   return false;
+  }
+
+  const wasPaused=paused;
+  pauseGame();
+  let result;
+  try{
+   result=await sdk.ads.rewarded.show();
+  }finally{
+   if(wasPaused){
+    paused=true;
+    if(audio)audio.suspend();
+   }else{
+    resumeGame();
+   }
+  }
+
+  if(result&&result.rendered&&result.reward){
+   onReward?.();
+   saveSoon();
+   return true;
+  }
+  if(result&&!result.rendered)console.warn("Rewarded:",result.reason);
+  return false;
+ }catch(e){
+  console.warn("Rewarded:",e);
+  return false;
+ }
+}
+function pauseGame(){
+ paused=true;
+ if(audio)audio.suspend();
+}
+function resumeGame(){
+ paused=!!document.hidden||$("modal").classList.contains("show");
+ if(!paused&&soundOn&&audio)audio.resume();
+ else if(audio)audio.suspend();
+ lastTime=performance.now();
+}
+
+/* =========================
+   РАЗМЕРЫ CANVAS
+========================= */
+function resize(){
+ const r=$("mine").getBoundingClientRect();
+ dpr=Math.min(window.devicePixelRatio||1,2);
+ screenW=Math.max(1,r.width);
+ screenH=Math.max(1,r.height);
+ canvas.width=Math.floor(screenW*dpr);
+ canvas.height=Math.floor(screenH*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize",resize);
+if(window.ResizeObserver){
+ new ResizeObserver(resize).observe($("mine"));
+}
+
+/* =========================
+   ГЕНЕРАЦИЯ ШАХТЫ
+========================= */
+function makeBackground(){
+ backgroundParticles=[];
+ for(let i=0;i<55;i++){
+  backgroundParticles.push({
+   x:Math.random()*screenW,y:Math.random()*screenH,
+   r:Math.random()*2+0.5,
+   a:Math.random()*.45+.1,
+   speed:Math.random()*13+4
+  });
+ }
+}
+function createRock(y){
+ const depth=data.depth+y/30;
+ const base=depth<50?"#654a39":depth<150?"#574044":depth<300?"#403b59":depth<500?"#293f59":"#25364d";
+ return {
+  x:Math.random()*screenW,y,
+  w:Math.random()*35+15,h:Math.random()*25+12,
+  color:base,seed:Math.random()*100
+ };
+}
+function drawBackground(dt){
+ const g=ctx.createLinearGradient(0,0,0,screenH);
+ g.addColorStop(0,"#172d43");
+ g.addColorStop(.5,"#29394c");
+ g.addColorStop(1,"#111c2c");
+ ctx.fillStyle=g;ctx.fillRect(0,0,screenW,screenH);
+
+ for(const p of backgroundParticles){
+  p.y+=p.speed*dt;
+  p.x+=Math.sin(frame*.01+p.y*.02)*dt*5;
+  if(p.y>screenH){p.y=-5;p.x=Math.random()*screenW}
+  ctx.fillStyle=`rgba(170,213,255,${p.a})`;
+  ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+ }
+
+ const layers=[
+  {y:screenH*.20,c:"#6a4a3b"},
+  {y:screenH*.40,c:"#59413f"},
+  {y:screenH*.61,c:"#464054"},
+  {y:screenH*.81,c:"#354257"}
+ ];
+ layers.forEach((l,i)=>{
+  ctx.fillStyle=l.c;
+  ctx.fillRect(0,l.y,screenW,screenH-l.y);
+  ctx.fillStyle="#ffffff0a";
+  for(let x=0;x<screenW;x+=28){
+   ctx.fillRect(x,l.y+Math.sin(x*.04+frame*.005)*4,18,2);
+  }
+  ctx.fillStyle="#00000016";
+  ctx.fillRect(0,l.y,screenW,4);
+ });
+ for(let i=0;i<26;i++){
+  const x=(i*83+Math.sin(i*5)*19)%screenW;
+  const y=(i*59+frame*.18)%screenH;
+  ctx.fillStyle=i%3===0?"#b7a18a55":"#171e2b55";
+  ctx.beginPath();ctx.ellipse(x,y,5+i%7,3+i%4,.3,0,Math.PI*2);ctx.fill();
+ }
+}
+
+/* =========================
+   БУР И ОБЪЕКТЫ
+========================= */
+function drawDrill(){
+ const x=screenW/2,y=screenH*.32+Math.sin(frame*.12)*2;
+ const pulse=1+Math.sin(frame*.2)*.025;
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.rotate(Math.sin(frame*.08)*.035);
+ ctx.scale(pulse,1/pulse);
+
+ const color=SKINS[data.skin]?.color||"#a9c5d9";
+ ctx.shadowColor="#000";ctx.shadowBlur=16;ctx.shadowOffsetY=8;
+
+ const body=ctx.createLinearGradient(-23,-5,23,10);
+ body.addColorStop(0,"#243d55");body.addColorStop(.35,color);
+ body.addColorStop(.7,"#e5f5ff");body.addColorStop(1,"#243d55");
+ ctx.fillStyle=body;
+ ctx.beginPath();ctx.roundRect(-17,-48,34,69,9);ctx.fill();
+
+ ctx.shadowBlur=0;
+ ctx.fillStyle="#263a50";
+ ctx.beginPath();ctx.roundRect(-24,-35,48,12,5);ctx.fill();
+ ctx.fillStyle=color;
+ ctx.beginPath();ctx.moveTo(-14,20);ctx.lineTo(14,20);
+ ctx.lineTo(0,58);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#e9f5ff";ctx.lineWidth=2;ctx.stroke();
+
+ ctx.fillStyle="#fff";
+ ctx.beginPath();ctx.ellipse(-6,-28,5,12,-.3,0,Math.PI*2);ctx.fill();
+
+ ctx.fillStyle="#ffce55";
+ ctx.beginPath();ctx.arc(0,-8,5,0,Math.PI*2);ctx.fill();
+
+ ctx.restore();
+
+ // сияние вокруг бура
+ const glow=ctx.createRadialGradient(x,y+42,3,x,y+42,65);
+ glow.addColorStop(0,"#ffd76a55");
+ glow.addColorStop(1,"#ffd76a00");
+ ctx.fillStyle=glow;ctx.fillRect(x-70,y-15,140,130);
+}
+function drawOres(){
+ for(const o of mineObjects){
+  const grad=ctx.createRadialGradient(o.x-o.r*.35,o.y-o.r*.4,1,o.x,o.y,o.r*1.5);
+  grad.addColorStop(0,"#ffffff");
+  grad.addColorStop(.18,o.color);
+  grad.addColorStop(.65,o.color);
+  grad.addColorStop(1,"#17202b");
+  ctx.save();
+  ctx.translate(o.x,o.y);
+  ctx.rotate(Math.sin(frame*.04+o.seed)*.12);
+  ctx.shadowColor=o.color;ctx.shadowBlur=10;
+  ctx.fillStyle=grad;
+  ctx.beginPath();
+  for(let i=0;i<7;i++){
+   const a=i*Math.PI*2/7;
+   const rr=o.r*(i%2?.83:1.15);
+   const px=Math.cos(a)*rr,py=Math.sin(a)*rr;
+   if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+  }
+  ctx.closePath();ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle="#ffffff99";ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle="#ffffff88";
+  ctx.beginPath();ctx.ellipse(-o.r*.25,-o.r*.35,o.r*.23,o.r*.12,-.6,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+ }
+}
+function drawParticles(dt){
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  p.x+=p.vx*dt;p.y+=p.vy*dt;
+  p.vy+=p.gravity*dt;p.life-=dt;
+  p.rot+=p.spin*dt;
+  if(p.life<=0){particles.splice(i,1);continue}
+  ctx.save();ctx.globalAlpha=Math.max(0,p.life/p.maxLife);
+  ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+  ctx.fillStyle=p.color;
+  if(p.star){
+   ctx.beginPath();
+   for(let j=0;j<10;j++){
+    const a=j*Math.PI/5,r=j%2?p.size*.4:p.size;
+    if(j===0)ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+    else ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+   }
+   ctx.closePath();ctx.fill();
+  }else{
+   ctx.beginPath();ctx.arc(0,0,p.size,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+ }
+}
+function burst(x,y,color,count=18){
+ for(let i=0;i<count;i++){
+  const a=Math.random()*Math.PI*2,s=Math.random()*150+35;
+  particles.push({
+   x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,
+   gravity:110,life:.5+Math.random()*.6,maxLife:1.1,
+   color,size:Math.random()*3+1,rot:0,spin:Math.random()*7,
+   star:Math.random()>.55
+  });
+ }
+}
+function spawnOre(){
+ const depth=data.depth;
+ let available=ORES.filter(o=>depth>=o.min);
+ let total=available.reduce((s,o)=>s+o.weight,0);
+ let roll=Math.random()*total;
+ let chosen=available[0];
+ for(const o of available){roll-=o.weight;if(roll<=0){chosen=o;break}}
+ const radius=chosen.value>100?15:chosen.value>20?12:10;
+ mineObjects.push({
+  x:Math.random()*(screenW-radius*2-20)+radius+10,
+  y:screenH+Math.random()*45,
+  r:radius,color:chosen.color,ore:chosen,seed:Math.random()*10,
+  hp:Math.max(1,Math.ceil(chosen.value/(data.power*5)))
+ });
+}
+function ensureOres(){
+ while(mineObjects.length<12)spawnOre();
+}
+function updateOres(dt){
+ for(const o of mineObjects)o.y-=dt*(7+data.speed*2);
+ mineObjects=mineObjects.filter(o=>o.y>-30);
+ ensureOres();
+}
+
+/* =========================
+   ДОБЫЧА
+========================= */
+function mine(){
+ if(paused||gameOver)return;
+ initAudio();
+ if(data.ores>=data.capacity){
+  showToast("🎒 Рюкзак полон! Продай руду");
+  return;
+ }
+ const now=Date.now();
+ if(now<nextMine)return;
+ nextMine=now+Math.max(90,340-data.speed*25-(Date.now()<boostUntil?100:0));
+
+ drillAnim=1;
+ combo++;
+ comboTimer=2.2;
+ data.totalMined++;
+ data.ores++;
+ data.depth+=Math.max(1,Math.floor(data.power*.45));
+ const index=Math.floor(Math.random()*Math.min(5+data.luck*2,mineObjects.length));
+ const o=mineObjects.splice(index,1)[0]||{
+  x:screenW/2,y:screenH*.5,color:"#ffd45b",ore:ORES[0]
+ };
+ const reward=o.ore.value*(1+Math.floor(data.depth/300)*.15);
+ const earned=Math.max(1,Math.floor(reward));
+ data.coins+=earned;
+ data.totalCoins+=earned;
+ data.quest++;
+ if(data.depth>0&&data.depth%100<Math.max(1,data.power*.45)){
+  levelCheck();
+ }
+ burst(o.x,o.y,o.color,18);
+ playMine();
+ if(combo>=3){
+  playReward();
+  burst(screenW/2,screenH*.34,"#ffe16a",10);
+  showFloat("x"+combo+" КОМБО!",screenW/2,screenH*.25,"#ffe36e");
+  data.comboBest=Math.max(data.comboBest,combo);
+ }
+ showFloat("+"+earned+" 💰",o.x,o.y,"#ffe47d");
+ if(data.totalMined===1){
+  $("hint").style.display="none";
+  showToast("ОТЛИЧНО! ПЕРВАЯ НАХОДКА!");
+ }
+ if(data.ores>=data.capacity)showToast("🎒 Рюкзак заполнен!");
+ updateUI();
+ saveSoon();
+}
+let nextMine=0;
+function levelCheck(){
+ const newLevel=Math.floor(data.depth/100)+1;
+ if(newLevel>data.level){
+  data.level=newLevel;
+  showToast("🌟 НОВЫЙ УРОВЕНЬ! "+newLevel);
+  playLevel();
+  burst(screenW/2,screenH/2,"#ffe16b",50);
+  if(newLevel%3===0)openLevelReward();
+ }
+}
+function openLevelReward(){
+ const reward=100+data.level*20;
+ showModal("🏆 НОВАЯ ГЛУБИНА",
+  `<p>Ты достиг уровня ${data.level}!</p>
+   <p>Награда за открытие нового слоя: <b>${reward} монет</b>.</p>
+   <button id="levelClaim">ЗАБРАТЬ НАГРАДУ</button>
+   <button id="levelDouble" style="margin-left:6px">УДВОИТЬ ЗА РЕКЛАМУ</button>`);
+ $("levelClaim").onclick=async()=>{
+  const button=$("levelClaim");
+  if(button.disabled)return;
+  button.disabled=true;
+  button.textContent="ПОЛУЧАЕМ НАГРАДУ…";
+  // Fullscreen is optional: the player receives the reward even if no ad is available.
+  await showFullscreenAdSafely();
+  data.coins+=reward;
+  updateUI();saveSoon();closeModal();
+ };
+ $("levelDouble").onclick=async()=>{
+  const ok=await showRewardedAdSafely(()=>{data.coins+=reward*2;updateUI();});
+  if(ok)closeModal();
+  else showToast("Реклама сейчас недоступна");
+ };
+}
+
+/* =========================
+   ТЕКСТ И ИНТЕРФЕЙС
+========================= */
+function showFloat(text,x,y,color="#fff"){
+ const el=document.createElement("div");
+ el.className="floattext";el.textContent=text;
+ el.style.left=Math.max(3,Math.min(screenW-100,x))+"px";
+ el.style.top=Math.max(5,Math.min(screenH-30,y))+"px";
+ el.style.color=color;
+ $("floating").appendChild(el);
+ setTimeout(()=>el.remove(),950);
+}
+let toastTimer=0;
+function showToast(text){
+ const n=$("notice");n.textContent=text;n.style.opacity=1;
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>n.style.opacity=0,1400);
+}
+function updateQuest(){
+ if(data.quest>=data.questTarget){
+  const reward=50+data.level*5;
+  data.coins+=reward;
+  data.quest=0;
+  data.questTarget=5+Math.floor(data.level/2);
+  showToast("🎯 КВЕСТ ВЫПОЛНЕН! +"+reward);
+  burst(screenW/2,20,"#ffdc68",25);
+  playReward();
+  saveSoon();
+ }
+ $("questText").textContent="🎯 Добудь "+data.questTarget+" ресурсов";
+ $("questCount").textContent=data.quest+"/"+data.questTarget;
+ $("questBar").style.width=Math.min(100,data.quest/data.questTarget*100)+"%";
+}
+function updateUI(){
+ $("coins").textContent=fmt(data.coins);
+ $("depth").textContent=fmt(data.depth)+" м";
+ $("ores").textContent=data.ores+"/"+data.capacity;
+ $("depthTag").textContent="🌍 "+fmt(data.depth)+" м";
+ $("oreTag").textContent="⚙ Мощность: "+data.power;
+ $("upgrade").textContent="⚙ УЛУЧШИТЬ";
+ $("bag").textContent="🎒 "+data.ores+"/"+data.capacity;
+ updateQuest();
+}
+function fmt(n){return Math.floor(n).toLocaleString("ru-RU")}
+
+/* =========================
+   МАГАЗИН И ПРОКАЧКА
+========================= */
+function cost(type){
+ const lv=data.upgrades[type]||0;
+ const base={power:60,speed:80,luck:110,capacity:90}[type];
+ return Math.floor(base*Math.pow(1.65,lv));
+}
+const UPGRADE_INFO={
+ power:{name:"💪 Сила бура",desc:"Больше глубины и мощнее добыча"},
+ speed:{name:"⚡ Скорость",desc:"Бур работает быстрее"},
+ luck:{name:"🍀 Удача",desc:"Больше шансов на редкие камни"},
+ capacity:{name:"🎒 Рюкзак",desc:"Больше места для руды"}
+};
+function buyUpgrade(type){
+ const price=cost(type);
+ if(data.coins<price){showToast("Не хватает монет!");return}
+ data.coins-=price;
+ data.upgrades[type]++;
+ if(type==="power")data.power++;
+ if(type==="speed")data.speed++;
+ if(type==="luck")data.luck++;
+ if(type==="capacity")data.capacity+=10;
+ playBuy();burst(screenW/2,screenH/2,"#ffe16b",22);
+ showToast("УЛУЧШЕНИЕ КУПЛЕНО!");
+ updateUI();saveSoon();openShop();
+}
+function openShop(){
+ let html="<p>Прокачай шахтёрское оборудование и добирайся до редких самоцветов!</p>";
+ for(const type of Object.keys(UPGRADE_INFO)){
+  const u=UPGRADE_INFO[type],price=cost(type);
+  html+=`<div class="shoprow"><div><b>${u.name}</b><br><small>${u.desc}</small><br><small>Уровень: ${data.upgrades[type]}</small></div><button data-up="${type}">${fmt(price)} 💰</button></div>`;
+ }
+ html+="<h3>🎨 Скины бура</h3>";
+ SKINS.forEach((s,i)=>{
+  html+=`<div class="shoprow"><b>${s.name}</b><button data-skin="${i}">${data.skin===i?"НАДЕТ":i===0?"БЕСПЛАТНО":fmt(s.price)+" 💰"}</button></div>`;
+ });
+ showModal("🛒 ШАХТЁРСКАЯ ЛАВКА",html);
+ document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>buyUpgrade(b.dataset.up));
+ document.querySelectorAll("[data-skin]").forEach(b=>b.onclick=()=>buySkin(+b.dataset.skin));
+}
+function buySkin(i){
+ const s=SKINS[i];
+ if(data.skin===i){showToast("Этот бур уже надет");return}
+ if(data.coins<s.price){showToast("Не хватает монет");return}
+ data.coins-=s.price;data.skin=i;
+ playBuy();updateUI();saveSoon();openShop();
+}
+
+/* =========================
+   ПРОДАЖА РУДЫ
+========================= */
+function sellOres(){
+ if(data.ores<=0){showToast("Рюкзак пока пуст");return}
+ const value=Math.floor(data.ores*(5+data.depth*.025));
+ showModal("💰 СДАЧА ДОБЫЧИ",
+ `<p>В рюкзаке ${data.ores} единиц руды.</p>
+ <p>Шахтёрская артель предлагает <b>${fmt(value)} монет</b>.</p>
+ <button id="sellYes">ПРОДАТЬ ВСЁ</button>`);
+ $("sellYes").onclick=()=>{
+  data.coins+=value;data.totalCoins+=value;data.ores=0;
+  playReward();updateUI();saveSoon();closeModal();
+  showToast("Продано! +"+fmt(value)+" 💰");
+ };
+}
+
+/* =========================
+   ЕЖЕДНЕВНЫЙ ПОДАРОК
+========================= */
+function dayKey(){return new Date().toISOString().slice(0,10)}
+function dailyGift(){
+ if(data.dailyDay===dayKey()){
+  showToast("🎁 Подарок уже получен сегодня");
+  return;
+ }
+ const reward=200+data.level*30;
+ data.dailyDay=dayKey();data.coins+=reward;
+ showModal("🎁 ЕЖЕДНЕВНЫЙ ПОДАРОК",
+ `<p>Шахта приготовила тебе подарок!</p>
+ <h2>+${fmt(reward)} 💰</h2>
+ <p>Хочешь удвоить награду за просмотр рекламы?</p>
+ <button id="giftTake">ЗАБРАТЬ</button>
+ <button id="giftDouble" style="margin-left:5px">УДВОИТЬ</button>`);
+ // Основная награда начисляется сразу. При x2 начисляется ещё одна такая же.
+ $("giftTake").onclick=()=>{updateUI();saveSoon();closeModal()};
+ $("giftDouble").onclick=async()=>{
+  const ok=await showRewardedAdSafely(()=>{data.coins+=reward;updateUI()});
+  if(ok)closeModal();else showToast("Реклама недоступна");
+ };
+ updateUI();saveSoon();
+}
+
+/* =========================
+   КОЛЕСО ФОРТУНЫ
+========================= */
+function spinWheel(){
+ const rewards=[100,150,250,400,600,1000,75,200];
+ const prize=rewards[Math.floor(Math.random()*rewards.length)];
+ data.coins+=prize;
+ playReward();burst(screenW/2,screenH/2,"#ffd85b",35);
+ showModal("🎡 КОЛЕСО ФОРТУНЫ",
+ `<p>Колесо остановилось на призе:</p>
+ <h2>+${prize} 💰</h2>
+ <p>Хочешь бесплатное дополнительное вращение за рекламу?</p>
+ <button id="wheelTake">ЗАБРАТЬ ПРИЗ</button>
+ <button id="wheelAd" style="margin-left:5px">ЕЩЁ ВРАЩЕНИЕ</button>`);
+ $("wheelTake").onclick=()=>{updateUI();saveSoon();closeModal()};
+ $("wheelAd").onclick=async()=>{
+  const ok=await showRewardedAdSafely(()=>spinWheel());
+  if(!ok)showToast("Реклама недоступна");
+  else closeModal();
+ };
+ updateUI();saveSoon();
+}
+function openWheel(){
+ if(data.wheelDay===dayKey()){
+  showToast("Бесплатное колесо уже использовано");
+  return;
+ }
+ data.wheelDay=dayKey();
+ spinWheel();
+}
+
+/* =========================
+   REWARDED: БУСТЕР
+========================= */
+async function useBooster(){
+ const ok=await showRewardedAdSafely(()=>{
+  boostUntil=Date.now()+20000;
+  burst(screenW/2,screenH/2,"#5beaff",35);
+  showToast("⚡ СУПЕРБУСТЕР НА 20 СЕКУНД!");
+ });
+ if(!ok)showToast("Бесплатный бустер: 100 монет");
+}
+function buyNormalBooster(){
+ if(data.coins<100){showToast("Нужно 100 монет");return}
+ data.coins-=100;boostUntil=Date.now()+12000;
+ showToast("⚡ Бустер активирован!");
+ updateUI();saveSoon();
+}
+
+/* =========================
+   REWARDED: ЗОЛОТОЙ СУНДУК
+========================= */
+function updateChest(){
+ if(Date.now()-lastChest>45000&&!chestVisible&&!gameOver){
+  chestVisible=true;$("chest").style.display="block";
+ }
+}
+async function openChest(){
+ if(!chestVisible)return;
+ const ok=await showRewardedAdSafely(()=>{
+  const reward=500+data.level*100;
+  data.coins+=reward;
+  showToast("🎁 СУНДУК! +"+fmt(reward)+" 💰");
+  burst(screenW/2,screenH/2,"#ffd85b",45);
+  playReward();
+ });
+ if(ok){
+  chestVisible=false;lastChest=Date.now();
+  $("chest").style.display="none";updateUI();
+ }else{
+  showToast("Сундук останется до доступности рекламы");
+ }
+}
+
+/* =========================
+   REWARDED: ВТОРОЙ ШАНС
+   При полном рюкзаке можно продать
+   добычу или получить бонус.
+========================= */
+function secondChance(){
+ const old=data.ores;
+ showModal("⛏ ВТОРОЙ ШАНС",
+ `<p>Рюкзак заполнен. Можно продать добычу или получить дополнительное место.</p>
+ <button id="reviveAd">+20 МЕСТ ЗА РЕКЛАМУ</button>
+ <button id="reviveCoins" style="margin-left:5px">+20 МЕСТ ЗА 150 💰</button>`);
+ $("reviveAd").onclick=async()=>{
+  const ok=await showRewardedAdSafely(()=>{
+   data.capacity+=20;updateUI();saveSoon();
+  });
+  if(ok)closeModal();else showToast("Реклама недоступна");
+ };
+ $("reviveCoins").onclick=()=>{
+  if(data.coins<150){showToast("Не хватает монет");return}
+  data.coins-=150;data.capacity+=20;updateUI();saveSoon();closeModal();
+ };
+}
+
+/* =========================
+   ОФЛАЙН-НАГРАДА
+========================= */
+function calculateOffline(){
+ const elapsed=Math.max(0,Date.now()-(data.lastSeen||Date.now()));
+ const minutes=Math.min(480,elapsed/60000);
+ offlineCoins=Math.floor(minutes*(2+data.level*.4));
+ if(offlineCoins>20){
+  data.coins+=offlineCoins;
+  showModal("🌙 ПОКА ТЕБЯ НЕ БЫЛО",
+   `<p>Шахтёры продолжали работать!</p>
+   <h2>+${fmt(offlineCoins)} 💰</h2>
+   <p>Можно получить ещё столько же за просмотр рекламы.</p>
+   <button id="offlineTake">ЗАБРАТЬ</button>
+   <button id="offlineDouble" style="margin-left:5px">УДВОИТЬ</button>`);
+  $("offlineTake").onclick=()=>{updateUI();saveSoon();closeModal()};
+  $("offlineDouble").onclick=async()=>{
+   const ok=await showRewardedAdSafely(()=>{data.coins+=offlineCoins;updateUI()});
+   if(ok)closeModal();else showToast("Реклама недоступна");
+  };
+  updateUI();saveSoon();
+ }
+}
+
+/* =========================
+   ОКНА
+========================= */
+function showModal(title,body){
+ pauseGame();
+ $("modalTitle").textContent=title;
+ $("modalBody").innerHTML=body;
+ $("modal").classList.add("show");
+}
+function closeModal(){
+ $("modal").classList.remove("show");
+ resumeGame();
+}
+$("closeModal").onclick=closeModal;
+
+/* =========================
+   ГЛАВНЫЙ ЦИКЛ
+========================= */
+function update(dt){
+ frame++;
+ if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)combo=0}
+ if(drillAnim>0)drillAnim=Math.max(0,drillAnim-dt*3);
+ updateOres(dt);
+ updateChest();
+}
+function render(dt){
+ ctx.save();
+ if(shake>0){
+  ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  shake=Math.max(0,shake-dt*28);
+ }
+ drawBackground(dt);
+ drawOres();
+ drawDrill();
+ drawParticles(dt);
+ ctx.restore();
+}
+function loop(time){
+ requestAnimationFrame(loop);
+ const dt=Math.min(.04,(time-lastTime)/1000||0);
+ lastTime=time;
+ if(!paused){
+  update(dt);
+  render(dt);
+ }
+}
+function startGame(){
+ resize();makeBackground();ensureOres();updateUI();
+ lastTime=performance.now();
+ requestAnimationFrame(loop);
+}
+
+/* =========================
+   УПРАВЛЕНИЕ
+========================= */
+$("drill").addEventListener("pointerdown",e=>{
+ e.preventDefault();mine();
+});
+canvas.addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ if(paused)return;
+ mine();
+});
+$("upgrade").onclick=openShop;
+$("bag").onclick=sellOres;
+$("shop").onclick=openShop;
+$("wheel").onclick=openWheel;
+$("daily").onclick=dailyGift;
+$("boost").onclick=()=>{
+ showModal("⚡ УСИЛЕНИЕ БУРА",
+ `<p>Скорость добычи увеличится на 20 секунд.</p>
+ <button id="boostAd">БЕСПЛАТНО ЗА РЕКЛАМУ</button>
+ <button id="boostBuy" style="margin-left:5px">КУПИТЬ ЗА 100 💰</button>`);
+ $("boostAd").onclick=async()=>{closeModal();await useBooster()};
+ $("boostBuy").onclick=()=>{closeModal();buyNormalBooster()};
+};
+$("chest").onclick=openChest;
+$("sound").onclick=toggleSound;
+document.addEventListener("keydown",e=>{
+ if(e.code==="Space"&&!e.repeat){
+  e.preventDefault();mine();
+ }
+});
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){
+  pauseGame();
+  markSessionEnd();
+ }else{
+  resumeGame();
+ }
+});
+
+/* =========================
+   ЗАПУСК
+========================= */
+async function boot(){
+ loadLocal();
+ soundOn=data.sound!==false;
+ $("sound").textContent=soundOn?"🔊 Звук":"🔇 Без звука";
+ resize();makeBackground();ensureOres();
+
+ // Инициализация SDK выполняется один раз.
+ await initSDK();
+
+ // Прелоадер строго до gameStarted().
+ await runPreloader();
+
+ startGame();
+
+ // Сообщаем платформе о готовности игры.
+ if(sdkReady){
+  try{sdk.gameStarted()}catch(e){console.warn(e)}
+ }
+
+ // Сохраняем прогресс при закрытии страницы.
+ window.addEventListener("pagehide",markSessionEnd);
+ window.addEventListener("beforeunload",markSessionEnd);
+
+ // Периодическое локальное сохранение.
+ setInterval(saveLocal,10000);
+
+ calculateOffline();
+ // Start a fresh session only after the previous session's offline time is counted.
+ data.lastSeen=Date.now();
+ saveCloud();
+ updateUI();
+}
+boot();
+</script>
+</body>
+</html>
+
+```
